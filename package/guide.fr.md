@@ -1,6 +1,6 @@
-# Cerveau
+# Brainsty
 
-Cerveau dessine la vue cerveau : un graphe des tâches et des documents de la personne, reliés par les liens que Tisty garde entre eux. La vue ne fait que lire ; elle ne change rien.
+Brainsty dessine le réseau de Tisty : un graphe des tâches et des documents de la personne, reliés par les liens que Tisty garde entre eux. La vue ne fait que lire ; elle ne change rien.
 
 ## D'où viennent les liens
 
@@ -12,4 +12,4 @@ Cerveau dessine la vue cerveau : un graphe des tâches et des documents de la pe
 
 - Pour qu'une chose apparaisse reliée dans la vue, nomme-la exactement en écrivant, ou mets-la comme partie de la tâche ou du document auquel elle appartient.
 - Ne crée pas de tâches ni de documents seulement pour en relier d'autres : la vue montre ce que la personne garde, elle ne l'embellit pas.
-- Ce que tu vois dans la vue, tu le vois aussi avec les outils de Tisty ; la vue ne garde rien à part.
+- Ce que tu vois dans la vue, tu le vois aussi avec les outils de Tisty ; la vue retient seulement si le graphe tourne, si les voyageurs et les fichiers des agents sont visibles, et si la légende est ouverte.
