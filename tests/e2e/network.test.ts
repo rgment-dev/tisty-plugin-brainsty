@@ -134,7 +134,7 @@ test("the network turns, moves and comes close under the hand", async (t) => {
   await page.mouse.move(x - 40, y, { steps: 4 });
   await page.mouse.up();
 
-  await view.graph.press("Control+Shift+M");
+  await view.graph.press("ControlOrMeta+Shift+M");
   await view.frame.locator(".cost").waitFor();
   for (const name of [words.brainstyTravellers, words.brainstyTurning]) {
     const turn = view.frame.getByRole("switch", { name });
