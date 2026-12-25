@@ -57,15 +57,6 @@ There is no `src/index.ts`: nothing of it runs behind the window.
 The page is always in one of four states: reading, with nothing to draw, with the
 network, or saying why it could not be read, with a button to try again.
 
-## What comes from Tisty
-
-Tisty still has a brain of its own, and this plugin was made from it. Until that
-one goes, these are twins of its
-[`app/src/ui/brainsty`](https://github.com/rgment-dev/Tisty/tree/main/app/src/ui/brainsty), and a fix in
-one is due in the other: `src/ui/graph/`, and in `src/core/` the layout, the shape, the filters, the
-guesses and the zoom. The drawing of the wait is the one Tisty shows over the
-page, and nothing holds them equal: look at both when one changes.
-
 ## Its libraries
 
 [Sigma](https://www.sigmajs.org) draws thousands of nodes on WebGL without holding
@@ -87,9 +78,10 @@ npm run test:window    # those beside them, with Vitest
 ```
 
 Tisty does not install this one from its folder: its id is kept for the one Tisty signs.
-To see it in the app, take a clone of [Tisty](https://github.com/rgment-dev/Tisty), leave
-`package/` there as `core-plugins/brainsty/package`, take `brainsty` out of
-`app/src-tauri/officials.json`, and build it with `TISTY_FLAGS=plugins`.
+To see it in the app, take a clone of [Tisty](https://github.com/rgment-dev/Tisty) and zip what
+`package/` holds, with `manifest.json` at the root, as
+`app/src-tauri/officials-published/brainsty-<version>.zip` there. Write that version and the sha256 of
+the file for `brainsty` in `app/src-tauri/officials.json`, and build it. Commit neither of the two.
 
 What comes from Tisty is `sdk/`, and nobody edits it here. `npm run update` brings the
 last one Tisty published, with its types, its rules and the languages it speaks: run
