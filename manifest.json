@@ -16,10 +16,10 @@
     {
       "id": "links.read",
       "required": true,
-      "why": "Draw the lines between your tasks and documents, and show the files they link."
+      "why": "Draw the lines between your tasks and documents, show the files they link with their size and a small picture, and tell you about what you pick: its facts, what points at it and what is alike."
     },
-    { "id": "tasks.read", "required": true, "why": "Name each task in the graph." },
-    { "id": "docs.read", "required": true, "why": "Name each document in the graph." },
+    { "id": "tasks.read", "required": true, "why": "Name each task in the graph, and give your lists their name and color." },
+    { "id": "docs.read", "required": true, "why": "Name each document in the graph, and give your folders their name and color." },
     {
       "id": "docs.locked",
       "required": false,
@@ -31,7 +31,7 @@
       "why": "Lay out and draw the graph with graphology and sigma."
     },
     { "id": "ui.views", "required": true, "why": "Add the Brainsty view." },
-    { "id": "ui.open", "required": true, "why": "Open what you choose in the graph." },
+    { "id": "ui.open", "required": true, "why": "Open the task, document, tag or file you choose in the graph, or show that file in its folder." },
     { "id": "ui.copy", "required": true, "why": "Copy the link of what you choose in the graph." },
     {
       "id": "store.own",
