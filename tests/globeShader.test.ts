@@ -11,7 +11,7 @@ const factory = readdirSync(join(sigma, "dist")).filter((one) =>
 
 describe("the globe's turn inside sigma's shaders", () => {
   it("is sewn into the sigma this app installs, which stays the one it was written for", () => {
-    expect(JSON.parse(readFileSync(join(sigma, "package.json"), "utf8")).version).toBe("4.0.6");
+    expect(JSON.parse(readFileSync(join(sigma, "package.json"), "utf8")).version).toBe("4.1.2");
     expect(factory).toHaveLength(1);
     const sewn = globed(readFileSync(join(sigma, "dist", factory[0]), "utf8"));
 

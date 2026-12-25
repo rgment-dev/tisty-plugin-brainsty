@@ -11,6 +11,7 @@ const float = (n: number): string => (Number.isInteger(n) ? `${n}.0` : String(n)
 export const GLOBE_READ_NODE_DATA = `
 uniform highp vec4 u_globeTurn;
 uniform highp vec4 u_globeShape;
+uniform float u_minNodeSize;
 highp float g_globeFadeSum = 0.0;
 highp float g_globeFadeCount = 0.0;
 
@@ -36,6 +37,7 @@ vec4 readNodeData(sampler2D nodeDataTexture, int nodeDataTextureWidth, int nodeI
   int t = nodeIndex * 2;
   ivec2 coord = ivec2(t % nodeDataTextureWidth, t / nodeDataTextureWidth);
   vec4 data = texelFetch(nodeDataTexture, coord, 0);
+  data.z = max(data.z, u_minNodeSize);
   if (u_globeShape.x < 0.5) return data;
   float radius = u_globeShape.y;
   vec2 d = data.xy - 0.5;
@@ -57,7 +59,7 @@ vec4 readNodeData(sampler2D nodeDataTexture, int nodeDataTextureWidth, int nodeI
 
 const STRIDE = "var NODE_DATA_TEXELS_PER_NODE = 2;";
 const READ_NODE_DATA =
-  'var GLSL_READ_NODE_DATA = /*glsl*/"\\nvec4 readNodeData(sampler2D nodeDataTexture, int nodeDataTextureWidth, int nodeIndex) {\\n  int t = nodeIndex * ".concat(NODE_DATA_TEXELS_PER_NODE, ";\\n  ivec2 coord = ivec2(t % nodeDataTextureWidth, t / nodeDataTextureWidth);\\n  return texelFetch(nodeDataTexture, coord, 0);\\n}\\n");';
+  'var GLSL_READ_NODE_DATA = /*glsl*/"\\nuniform float u_minNodeSize;\\nvec4 readNodeData(sampler2D nodeDataTexture, int nodeDataTextureWidth, int nodeIndex) {\\n  int t = nodeIndex * ".concat(NODE_DATA_TEXELS_PER_NODE, ";\\n  ivec2 coord = ivec2(t % nodeDataTextureWidth, t / nodeDataTextureWidth);\\n  vec4 data = texelFetch(nodeDataTexture, coord, 0);\\n  data.z = max(data.z, u_minNodeSize);\\n  return data;\\n}\\n");';
 const OPACITY = "v_opacity = a_opacity;";
 
 export const SIGMA_FACTORY = /sigma[\\/]dist[\\/]factory-[0-9a-f]+\.esm\.js$/;

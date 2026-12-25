@@ -58,7 +58,7 @@
     { "name": "graphology-layout-forceatlas2", "version": "0.10.1", "license": "MIT" },
     { "name": "graphology-types", "version": "0.24.8", "license": "MIT" },
     { "name": "graphology-utils", "version": "2.5.2", "license": "MIT" },
-    { "name": "sigma", "version": "4.0.6", "license": "MIT", "modified": true }
+    { "name": "sigma", "version": "4.1.2", "license": "MIT", "modified": true }
   ],
   "contributes": {
     "views": [
