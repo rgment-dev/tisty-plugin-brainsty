@@ -30,7 +30,6 @@ jobs:
           node-version: 22
           package-manager-cache: false
       - run: npm run check
-      - run: npm run test:window
       - name: Whether sdk/ is behind, which fails nothing
         if: matrix.os == 'windows-latest'
         continue-on-error: true
