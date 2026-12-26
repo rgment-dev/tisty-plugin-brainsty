@@ -1,8 +1,9 @@
-import { copyFileSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { noticesOf } from "./sdk/notices.mjs";
+import { filesIn, inside } from "./sdk/reading.mjs";
 import { globeShaders } from "./src/ui/graph/globe-shader.ts";
 
 const here = longNamed(dirname(fileURLToPath(import.meta.url)));
@@ -17,6 +18,23 @@ function longNamed(path) {
   }
 }
 
+// Vite follows a link in these, and empties what package/ leads to.
+for (const root of ["src", "sdk"]) for (const name of filesIn(join(here, root))) inside(here, `${root}/${name}`);
+if (existsSync(out)) inside(here, "package");
+
+const taken = (path) => {
+  if (isAbsolute(path) && existsSync(path)) inside(here, relative(here, path));
+};
+// Vite tells no plugin of an `@import` in CSS, nor of a `?inline` that is not an import of JS: those pass.
+const onlyFromHere = {
+  name: "only-from-here",
+  enforce: "pre",
+  load: (id) => taken(id.split("?")[0]),
+  generateBundle(_, files) {
+    for (const { originalFileNames = [] } of Object.values(files)) for (const name of originalFileNames) taken(join(here, "src", name));
+  },
+};
+
 const pages = readdirSync(join(here, "src")).filter((name) => name.endsWith(".html"));
 
 await build({
@@ -25,9 +43,9 @@ await build({
   configFile: false,
   logLevel: "warn",
   // The globe turns inside the shaders of sigma, which are changed as they are bundled.
-  plugins: [globeShaders({ mustSew: true })],
+  plugins: [onlyFromHere, globeShaders({ mustSew: true })],
   // The page starts only a classic worker from a blob.
-  worker: { format: "iife" },
+  worker: { format: "iife", plugins: () => [onlyFromHere] },
   build: {
     outDir: out,
     emptyOutDir: true,
@@ -55,7 +73,7 @@ const carried = [
 ];
 for (const name of carried) {
   mkdirSync(dirname(join(out, name)), { recursive: true });
-  copyFileSync(join(here, name), join(out, name));
+  copyFileSync(inside(here, name), join(out, name));
 }
 
 writeFileSync(join(out, "NOTICES.txt"), noticesOf(here));
