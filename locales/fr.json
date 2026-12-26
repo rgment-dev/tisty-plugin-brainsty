@@ -5,7 +5,7 @@
   "about": "Regarde comment tes tâches et tes documents se relient : chacun est un point, et les liens entre eux sont les lignes.\n\nParcours le réseau avec la souris, les flèches ou la recherche, et filtre-le par type, état, date ou étiquette. Choisis un point pour lire ce que c'est, ce qui pointe vers lui et ce que Tisty trouve semblable, et ouvre-le de là.\n\nElle ne fait que lire : elle ne modifie aucune de tes tâches ni aucun de tes documents. Elle ne se connecte jamais à Internet.",
   "views": { "brainsty": "Brainsty" },
   "permissions": {
-    "links.read": "Tracer les liens entre les tâches et les documents, montrer les fichiers liés, avec leur taille et une vignette, et te renseigner sur ce que tu choisis : ses données, ce qui pointe vers lui et ce qui lui ressemble.",
+    "links.read": "Tracer les liens entre tes tâches et documents, montrer les fichiers liés, leur taille et une vignette, et détailler ce que tu choisis : ses données, ce qui pointe vers lui et ce qui lui ressemble.",
     "tasks.read": "Nommer chaque tâche dans le graphe, et donner à tes listes leur nom et leur couleur.",
     "docs.read": "Nommer chaque document dans le graphe, et donner à tes dossiers leur nom et leur couleur.",
     "docs.locked": "Montrer aussi dans le graphe les documents verrouillés.",
