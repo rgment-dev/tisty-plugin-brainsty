@@ -185,14 +185,15 @@ export function cardPanel(hands: Hands, { pick, close }: Actions) {
   };
   const failed = (mine: Seen) => (error: unknown) => learned(mine, { trouble: hands.why(error) });
   const readFile = async (mine: Seen, id: string) => {
-    const file = await hands.fileOf(id);
-    learned(mine, { file });
-    if (!file || !pictured(id)) return;
+    const asked = hands.fileOf(id);
     // Without its picture, the drawing of its kind stands in for it.
-    hands.pictureOf(id).then(
-      (picture) => learned(mine, { picture }),
-      () => undefined,
-    );
+    if (pictured(id)) {
+      hands.pictureNow(id).then(
+        (picture) => learned(mine, { picture }),
+        () => undefined,
+      );
+    }
+    learned(mine, { file: await asked });
   };
   const meet = (neuron: Neuron): Seen => {
     const mine: Seen = {

@@ -624,17 +624,20 @@ describe("the card of a picked node", () => {
   });
 
   it("says no more than the name of a file Tisty will tell nothing about", async () => {
-    tisty.network = () => Promise.resolve(filed);
+    const id = "attachments/untold-5e6f7a8b.png";
+    const nodes = [...small.nodes, { id, kind: "file" as const, title: "untold-5e6f7a8b.png" }];
+    tisty.network = () => Promise.resolve(networkOf({ ...filed, nodes }));
     await drawn();
 
     await pick(3);
     await until(() => expect(asked("links.getFile")).toHaveLength(1));
 
-    const preview = need(card("map-1a2b3c4d.png"));
+    const preview = need(card("untold-5e6f7a8b.png"));
     expect(preview.querySelector("dl")).toBeNull();
     expect(preview.querySelector("img")).toBeNull();
     expect(named("button", t("brainstyOpen"), preview)).toBeUndefined();
-    expect(asked("links.getPreview")).toEqual([]);
+    expect(asked("links.getPreview")).toEqual([{ id }]);
+    expect(preview.querySelector('[role="alert"]')).toBeNull();
   });
 
   it("lists what Tisty guesses beside it, strongest first, with why, until the filter takes them", async () => {
