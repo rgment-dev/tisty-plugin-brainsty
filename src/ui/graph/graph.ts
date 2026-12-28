@@ -106,7 +106,7 @@ export function graphOn(into: HTMLElement, network: Network, how: Drawn, touch: 
       drawn.light(lit, picked);
       icons.light(lit);
       curves.pick(picked);
-      living.hold(picked !== null);
+      living.hold(lit);
     },
     showGuesses: curves.show,
     move(travel, spin) {

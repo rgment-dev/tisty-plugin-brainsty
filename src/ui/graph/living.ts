@@ -3,7 +3,7 @@ import { PULL } from "../../core/settling.ts";
 import { degreesOf } from "../../core/ties.ts";
 import type { Drawing } from "./drawing.ts";
 import { PITCH_AT_MOST, type Turn } from "./globe.ts";
-import { bigOnes, rgba } from "./looks.ts";
+import { bigOnes, DIM, rgba } from "./looks.ts";
 import { fitted, LAID } from "./overlays.ts";
 import { ease, type Flash, setOut, stepped, type Traveller, type World } from "./travellers.ts";
 
@@ -40,7 +40,8 @@ export interface Living {
   spin: (on: boolean) => void;
   measured: () => { ms: number; fps: number };
   turnBy: (yaw: number, pitch: number) => void;
-  hold: (held: boolean) => void;
+  /** Rests the globe while some nodes are lit, and quiets what travels anywhere else. */
+  hold: (lit: ReadonlySet<number> | null) => void;
   sift: (hidden: readonly boolean[]) => void;
   stop: () => void;
 }
@@ -73,6 +74,34 @@ function neighboursOf(network: Network): { near: number[][]; pull: Map<number, n
     }
   }
   return { near, pull };
+}
+
+interface Stop {
+  node: number;
+  at: number[];
+}
+
+// One stroke for each stretch that shows the same, so a trail with nothing picked stays a single line.
+function trailed(
+  brush: CanvasRenderingContext2D,
+  path: readonly Stop[],
+  colour: string,
+  shareOf: (...ends: number[]) => number,
+): void {
+  let shown = 0;
+  for (let n = 1; n < path.length; n++) {
+    const [was, now] = [path[n - 1], path[n]];
+    const share = shareOf(was.node, now.node);
+    if (share !== shown) {
+      if (shown > 0) brush.stroke();
+      shown = share;
+      brush.strokeStyle = rgba(colour, 0.35 * share);
+      brush.beginPath();
+      brush.moveTo(was.at[0], was.at[1]);
+    }
+    brush.lineTo(now.at[0], now.at[1]);
+  }
+  if (shown > 0) brush.stroke();
 }
 
 export function livingOn(
@@ -127,7 +156,7 @@ export function livingOn(
   let frames = 0;
   let ticked = 0;
   let rendering = 0;
-  let held = false;
+  let lit: ReadonlySet<number> | null = null;
   let pointer: [number, number] | null = null;
   let travelling = motions.travel;
   let spinning = motions.spin;
@@ -148,6 +177,7 @@ export function livingOn(
       const at = hidden[node] ? undefined : drawing.nodeOnScreen(node);
       return at && [at[0] * ratio, at[1] * ratio];
     };
+    const shareOf = (...ends: number[]) => (lit && !ends.every((one) => lit?.has(one)) ? DIM : 1);
     for (const one of travellers) {
       const from = spot(one.from);
       const to = spot(one.to);
@@ -156,22 +186,18 @@ export function livingOn(
       const x = from[0] + (to[0] - from[0]) * t;
       const y = from[1] + (to[1] - from[1]) * t;
       const colour = colourOf(one.to);
-      brush.lineWidth = 1.5 * ratio;
-      brush.strokeStyle = rgba(colour, 0.35);
-      brush.beginPath();
-      one.trail.forEach((node, n) => {
+      const path = one.trail.flatMap((node) => {
         const at = spot(node);
-        if (!at) return;
-        if (n === 0) brush.moveTo(at[0], at[1]);
-        else brush.lineTo(at[0], at[1]);
+        return at ? [{ node, at }] : [];
       });
-      brush.lineTo(x, y);
-      brush.stroke();
-      brush.fillStyle = rgba(colour, 0.35);
+      brush.lineWidth = 1.5 * ratio;
+      trailed(brush, [...path, { node: one.to, at: [x, y] }], colour, shareOf);
+      const share = shareOf(one.from, one.to);
+      brush.fillStyle = rgba(colour, 0.35 * share);
       brush.beginPath();
       brush.arc(x, y, 6 * ratio, 0, 2 * Math.PI);
       brush.fill();
-      brush.fillStyle = "rgba(255, 255, 255, 0.95)";
+      brush.fillStyle = rgba("rgb(255, 255, 255)", 0.95 * share);
       brush.beginPath();
       brush.arc(x, y, 2.5 * ratio, 0, 2 * Math.PI);
       brush.fill();
@@ -181,7 +207,7 @@ export function livingOn(
       if (!at) continue;
       const grown = flash.age / FLASH_SECONDS;
       brush.lineWidth = 2 * ratio;
-      brush.strokeStyle = rgba(colourOf(flash.node), 1 - grown);
+      brush.strokeStyle = rgba(colourOf(flash.node), (1 - grown) * shareOf(flash.node));
       brush.beginPath();
       brush.arc(at[0], at[1], (6 + 18 * grown) * ratio, 0, 2 * Math.PI);
       brush.stroke();
@@ -243,7 +269,7 @@ export function livingOn(
   container.addEventListener("pointermove", moved);
   container.addEventListener("pointerleave", leave);
   // Brought close, the globe stays put until the view is back on the whole network.
-  const still = (now: number) => held || drawing.zoom() > 0 || onShape(now);
+  const still = (now: number) => lit !== null || drawing.zoom() > 0 || onShape(now);
 
   const tick = (at: number) => {
     const started = clock.now();
@@ -328,8 +354,8 @@ export function livingOn(
       };
       drawing.turn(turn);
     },
-    hold: (on) => {
-      held = on;
+    hold: (nodes) => {
+      lit = nodes;
     },
     sift: (next) => {
       hidden = next;

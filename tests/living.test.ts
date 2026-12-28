@@ -276,9 +276,9 @@ describe("the living network", () => {
     living.ready();
     const yaws = () => turns.map((one) => one.yaw);
 
-    living.hold(true);
+    living.hold(new Set([0]));
     tick(50);
-    living.hold(false);
+    living.hold(null);
     box.dispatchEvent(new PointerEvent("pointermove", { clientX: 42, clientY: 30 }));
     tick(50);
     box.dispatchEvent(new PointerEvent("pointerleave"));
@@ -303,12 +303,12 @@ describe("the living network", () => {
       motions: { travel: false, spin: true },
     });
     living.ready();
-    living.hold(true);
+    living.hold(new Set([0]));
     for (let n = 0; n < 20; n++) tick(16);
 
     expect(turns).toHaveLength(1);
     expect(painting).not.toHaveBeenCalled();
-    living.hold(false);
+    living.hold(null);
     tick(16);
     expect(turns).toHaveLength(2);
   });
@@ -371,6 +371,47 @@ describe("the living network", () => {
     tick(16);
     render();
     expect(brush.arc).toHaveBeenCalled();
+  });
+
+  it("quiets the trails and lights that travel away from the node picked, and only those", () => {
+    const { clock, tick } = fakeClock();
+    const { drawing, render } = drawingOf();
+    const drawnIn: string[] = [];
+    const brush = {
+      clearRect: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      lineTo: vi.fn(),
+      arc: vi.fn(),
+      fillStyle: "",
+      strokeStyle: "",
+      stroke: () => drawnIn.push(brush.strokeStyle),
+      fill: () => drawnIn.push(brush.fillStyle),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      brush as unknown as CanvasRenderingContext2D,
+    );
+    const living = livingOn(boxed(), drawing, chain, () => "#2266ff", {
+      clock,
+      motions: { travel: true, spin: false },
+    });
+    living.sift([false, false, true, true, true]);
+    living.ready();
+    for (let n = 0; n < 12; n++) tick(100);
+    const painted = (lit: ReadonlySet<number> | null) => {
+      living.hold(lit);
+      drawnIn.length = 0;
+      render();
+      return new Set(drawnIn);
+    };
+
+    const loud = ["rgba(34, 102, 255, 0.35)", "rgba(255, 255, 255, 0.95)"];
+    expect(painted(null)).toEqual(new Set(loud));
+    expect(painted(new Set([0, 1]))).toEqual(new Set(loud));
+    expect(painted(new Set([0]))).toEqual(
+      new Set(["rgba(34, 102, 255, 0.042)", "rgba(255, 255, 255, 0.114)"]),
+    );
+    expect(painted(null)).toEqual(new Set(loud));
   });
 
   it("sends out more travellers, each slower, as the network grows", () => {

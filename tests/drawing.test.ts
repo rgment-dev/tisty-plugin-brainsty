@@ -391,6 +391,16 @@ describe("the drawing of the network", () => {
     expect(shown({ big: false }, { isHighlighted: true }, lit)).toBe("auto");
     expect(shown({ big: false }, {}, lit)).toBe("hidden");
     expect(line(cite, {}, lit)).toBe("rgba(16, 32, 48, 0.084)");
+    const near = { zoom: 1, hasHighlighted: true };
+    const mention = graph.getEdgeAttributes(graph.edges()[1]);
+    for (const shared of [lit, near]) {
+      expect(edgeStyle("solid")(cite, {}, shared)).toBe("rgba(16, 32, 48, 0.084)");
+      expect(edgeStyle("solid")(cite, { isHighlighted: true }, shared)).toBe(
+        "rgba(16, 32, 48, 0.7)",
+      );
+      expect(line(cite, { isHighlighted: true }, shared)).toBe("rgba(16, 32, 48, 0.7)");
+    }
+    expect(edgeStyle("solid")(mention, {}, near)).toBe("rgba(0, 0, 0, 0)");
   });
 
   it("hides what the filters leave out, with the lines that reach it", () => {

@@ -71,6 +71,9 @@ const LINE: Record<
 
 export const DASH = 4;
 
+/** What is left of whatever is not around the node picked. */
+export const DIM = 0.12;
+
 export const shapeOf = (kind: NeuronKind): Shape =>
   kind === "doc" || kind === "page" ? "square" : "circle";
 
