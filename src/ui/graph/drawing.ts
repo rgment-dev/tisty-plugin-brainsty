@@ -27,6 +27,7 @@ import {
   bigOnes,
   crowding,
   DASH,
+  DIM,
   type LineLook,
   lineLook,
   nodeLook,
@@ -85,7 +86,6 @@ const CLEAR = "rgba(0, 0, 0, 0)";
 const FOCUS_RATIO = 0.12;
 const PICK_PX = 10;
 const FAR_SHARE = 0.35;
-const DIM = 0.12;
 
 const lineAttributes = (look: LineLook, quiet = false): Line => ({
   tone: look.tone,
@@ -94,8 +94,10 @@ const lineAttributes = (look: LineLook, quiet = false): Line => ({
   gap: look.gap,
 });
 
-const lineColour = (line: Line, zoom: number): string =>
-  rgba(line.tone, lerp(line.alpha * FAR_SHARE, line.alpha, lineDetail(zoom)));
+const lineColour = (line: Line, isLit: boolean, { zoom, hasHighlighted }: Seen): string => {
+  if (hasHighlighted) return rgba(line.tone, line.alpha * (isLit ? 1 : DIM));
+  return rgba(line.tone, lerp(line.alpha * FAR_SHARE, line.alpha, lineDetail(zoom)));
+};
 
 const dashed = (line: Line, zoom: number): boolean => line.gap > 0 && lineDetail(zoom) >= 0.5;
 
@@ -196,13 +198,13 @@ export function drawNetwork(
         DEFAULT_STYLES.edges,
         {
           color: (at, state: Lit, shared: Seen) =>
-            shared.hasHighlighted && !state.isHighlighted
-              ? rgba((at as Line).tone, (at as Line).alpha * DIM)
-              : lineColour(at as Line, shared.zoom),
+            lineColour(at as Line, Boolean(state.isHighlighted), shared),
           size: (at, _state, shared: Seen) =>
             lerp((at as Line).size * 0.6, (at as Line).size, lineDetail(shared.zoom)),
-          solid: (at, _state, shared: Seen) =>
-            dashed(at as Line, shared.zoom) ? CLEAR : lineColour(at as Line, shared.zoom),
+          solid: (at, state: Lit, shared: Seen) =>
+            dashed(at as Line, shared.zoom)
+              ? CLEAR
+              : lineColour(at as Line, Boolean(state.isHighlighted), shared),
           gap: (at, _state, shared: Seen) =>
             dashed(at as Line, shared.zoom) ? (at as Line).gap : 0,
         },
