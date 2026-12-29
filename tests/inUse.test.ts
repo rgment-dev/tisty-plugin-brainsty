@@ -4,6 +4,7 @@ const call = vi.hoisted(() => vi.fn());
 vi.mock("../sdk/bridge.ts", () => ({ call }));
 
 import { lacksPicture, pictureNow, pictureOf as serve } from "../src/api/pictures.ts";
+import { fileIn, pictureAsked, pictureSaid } from "./files.ts";
 
 beforeEach(() => {
   call.mockReset();
@@ -11,19 +12,19 @@ beforeEach(() => {
 
 describe("the pictures asked of Tisty", () => {
   it("asks for each picture once and hands the same one to everyone", async () => {
-    call.mockResolvedValue({ image: "data:one" });
+    call.mockImplementation(() => pictureSaid("data:one"));
 
     expect(await Promise.all([serve("one.png"), serve("one.png")])).toEqual([
       "data:one",
       "data:one",
     ]);
-    expect(call.mock.calls).toEqual([["links.getPreview", { id: "one.png" }]]);
+    expect(call.mock.calls).toEqual([pictureAsked("one.png")]);
   });
 
   it("asks for one at a time, and for the latest first as each one comes", async () => {
-    const coming = new Map<string, (said: { image: string }) => void>();
+    const coming = new Map<string, (said: Promise<unknown>) => void>();
     call.mockImplementation(
-      (_: string, { id }: { id: string }) => new Promise((done) => coming.set(id, done)),
+      (_: string, args: unknown) => new Promise((done) => coming.set(fileIn(args), done)),
     );
     const shown = ["a.png", "b.png", "c.png", "d.png"].map(serve);
     expect([...coming.keys()]).toEqual(["a.png"]);
@@ -31,14 +32,14 @@ describe("the pictures asked of Tisty", () => {
     for (const [at, id] of ["a", "d", "c", "b"].entries()) {
       await vi.waitFor(() => expect(coming.size).toBe(at + 1));
       expect([...coming.keys()].at(-1)).toBe(`${id}.png`);
-      coming.get(`${id}.png`)?.({ image: `data:${id}` });
+      coming.get(`${id}.png`)?.(pictureSaid(`data:${id}`));
     }
 
     expect(await Promise.all(shown)).toEqual(["data:a", "data:b", "data:c", "data:d"]);
   });
 
   it("goes on with the next picture when one is refused", async () => {
-    call.mockRejectedValueOnce(new Error("refused")).mockResolvedValue({ image: "data:next" });
+    call.mockRejectedValueOnce(new Error("refused")).mockImplementation(() => pictureSaid("data:next"));
 
     const shown = await Promise.allSettled(["e.png", "f.png", "g.png"].map(serve));
 
@@ -46,7 +47,7 @@ describe("the pictures asked of Tisty", () => {
   });
 
   it("asks again after a refusal, and forgets the lack once the picture comes", async () => {
-    call.mockRejectedValueOnce(new Error("refused")).mockResolvedValue({ image: "data:two" });
+    call.mockRejectedValueOnce(new Error("refused")).mockImplementation(() => pictureSaid("data:two"));
 
     await expect(serve("two.png")).rejects.toThrow("refused");
 
@@ -56,7 +57,7 @@ describe("the pictures asked of Tisty", () => {
   });
 
   it("says which file got no picture, so its node keeps its icon", async () => {
-    call.mockResolvedValueOnce(null).mockResolvedValue({ image: "data:has" });
+    call.mockImplementationOnce(() => pictureSaid(null)).mockImplementation(() => pictureSaid("data:has"));
 
     await expect(serve("none.svg")).rejects.toThrow("no picture");
     await serve("has.svg");
@@ -65,7 +66,7 @@ describe("the pictures asked of Tisty", () => {
   });
 
   it("refuses an answer that is no picture, and does not keep it", async () => {
-    call.mockResolvedValueOnce(null).mockResolvedValue({ image: "data:three" });
+    call.mockImplementationOnce(() => pictureSaid(null)).mockImplementation(() => pictureSaid("data:three"));
 
     await expect(serve("three.png")).rejects.toThrow("no picture");
 
@@ -76,14 +77,15 @@ describe("the pictures asked of Tisty", () => {
 const holding = () => {
   const asks: { id: string; come(image?: string): void; refuse(): void }[] = [];
   call.mockImplementation(
-    (_: string, { id }: { id: string }) =>
-      new Promise((done, refuse) =>
+    (_: string, args: unknown) =>
+      new Promise((done, refuse) => {
+        const id = fileIn(args);
         asks.push({
           id,
-          come: (image = `data:${id}`) => done({ image }),
+          come: (image = `data:${id}`) => done(pictureSaid(image)),
           refuse: () => refuse(new Error("refused")),
-        }),
-      ),
+        });
+      }),
   );
   const ids = () => asks.map((one) => one.id);
   const at = async (place: number) => {
@@ -134,14 +136,14 @@ describe("the picture of the node just picked", () => {
   });
 
   it("is not asked again once here, whoever asked first", async () => {
-    call.mockResolvedValue({ image: "data:here" });
+    call.mockImplementation(() => pictureSaid("data:here"));
     await serve("n.png");
     await pictureNow("o.png");
 
     const again = [pictureNow("n.png"), pictureNow("o.png"), serve("o.png")];
 
     expect(await Promise.all(again)).toEqual(["data:here", "data:here", "data:here"]);
-    expect(call.mock.calls.map(([, args]) => args.id)).toEqual(["n.png", "o.png"]);
+    expect(call.mock.calls.map(([, args]) => fileIn(args))).toEqual(["n.png", "o.png"]);
   });
 
   it("stays when the thumbnail asked before it fails afterwards", async () => {
@@ -176,7 +178,7 @@ describe("the picture of the node just picked", () => {
   });
 
   it("ends the lack of a picture, so its thumbnail shows", async () => {
-    call.mockRejectedValueOnce(new Error("refused")).mockResolvedValue({ image: "data:late" });
+    call.mockRejectedValueOnce(new Error("refused")).mockImplementation(() => pictureSaid("data:late"));
     await expect(serve("q.png")).rejects.toThrow("refused");
     expect(lacksPicture("q.png")).toBe(true);
 
@@ -188,7 +190,7 @@ describe("the picture of the node just picked", () => {
   });
 
   it("is marked lacking when refused, and asked again on a later pick", async () => {
-    call.mockResolvedValueOnce(null).mockResolvedValue({ image: "data:then" });
+    call.mockImplementationOnce(() => pictureSaid(null)).mockImplementation(() => pictureSaid("data:then"));
 
     await expect(pictureNow("r.png")).rejects.toThrow("no picture");
 

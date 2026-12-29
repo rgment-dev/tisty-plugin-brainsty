@@ -13,6 +13,7 @@ import { paletteFrom } from "../src/ui/graph/looks.ts";
 import { legendOf } from "../src/ui/legend-keys.ts";
 import { t } from "../src/words/index.ts";
 import { card } from "./card.ts";
+import { pictureAsked, pictureSaid } from "./files.ts";
 
 const task: Neuron = {
   id: "t1",
@@ -91,10 +92,10 @@ describe("what the view reads of the links", () => {
 
 describe("the picture of a file", () => {
   it("is the one Tisty made, and none when it has none", async () => {
-    bridge.call.mockResolvedValueOnce({ image: "data:image/png;base64,AA==" });
+    bridge.call.mockImplementationOnce(() => pictureSaid("data:image/png;base64,AA=="));
     expect(await serve("a.png")).toBe("data:image/png;base64,AA==");
-    expect(bridge.call).toHaveBeenCalledWith("links.getPreview", { id: "a.png" });
-    bridge.call.mockResolvedValueOnce(null);
+    expect(bridge.call).toHaveBeenCalledWith(...pictureAsked("a.png"));
+    bridge.call.mockImplementationOnce(() => pictureSaid(null));
     await expect(serve("b.png")).rejects.toThrow("no picture");
   });
 });
