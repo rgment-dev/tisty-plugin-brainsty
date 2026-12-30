@@ -50,6 +50,23 @@ for (const [method, permission] of [
     await view.frame.getByText(`${TRIP.nodes.length} nodes`).waitFor();
   });
 
+for (const [without, answer, named, other] of [
+  ["docs.read", "tasks.listLists", { ...LIST, name: "The house" }, "docs.listFolders"],
+  ["tasks.read", "docs.listFolders", { ...FOLDER, name: "The long trip" }, "tasks.listLists"],
+] as const)
+  test(`without ${without}, what the other names is still painted again`, async (t) => {
+    const view = await opened(t, {
+      without: [without],
+      left: { "tisty.brainstyLegend": "open" },
+      answers: { [answer]: { items: [named], next: null } },
+    });
+    await settled(view);
+    await view.mine.ask(view.frame, "events.changed", changed("docs"));
+    await view.frame.locator(".legend").getByText(named.name).waitFor();
+    assert.equal(view.mine.asked(other)[0]?.refused, "denied");
+    assert.equal(await view.frame.getByRole("alert").count(), 0);
+  });
+
 test("why nodes were left out is told in the legend, out of Tisty's strip", async (t) => {
   const view = await opened(t, { left: { "tisty.brainstyLegend": "open" } });
   await settled(view);
