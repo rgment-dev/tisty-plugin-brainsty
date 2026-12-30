@@ -49,6 +49,13 @@ test("a Tisty that is still building it, or has nothing, says so", async (t) => 
   const none = { ...TRIP, nodes: [], edges: [], guessed: [] };
   const empty = await opened(t, { answers: { "links.getNetwork": none } });
   await empty.frame.getByText(words.brainstyEmpty).waitFor();
+  const one = await opened(t, { without: ["docs.read"], answers: { "links.getNetwork": none } });
+  await one.frame.getByText(words.brainstyEmpty).waitFor();
+  const unread = await opened(t, {
+    without: ["docs.read", "tasks.read"],
+    answers: { "links.getNetwork": none },
+  });
+  await unread.frame.getByText(words.brainstyReadsNone).waitFor();
 });
 
 test("links.getCard answered: the card tells the document", async (t) => {
@@ -123,6 +130,8 @@ test("without ui.open, no card offers to open anything, and a double press asks 
     for (const word of [words.brainstyOpen, words.brainstyShowInFolder])
       assert.equal(await view.card.getByRole("button", { name: word, exact: true }).count(), 0);
   }
+  await view.frame.getByText(words.brainstyKeysToLook).waitFor();
+  assert.equal(await view.frame.getByText(words.brainstyKeys).count(), 0);
   await view.graph.dblclick();
   assert.deepEqual(view.mine.asked("ui.open"), []);
   assert.equal(await view.card.getByRole("alert").count(), 0);
@@ -171,8 +180,22 @@ test("the store answered: what the person left is there, and each change is kept
   assert.deepEqual(view.mine.asked("store.set")[0].args, { key: LEGEND, value: "open" });
 });
 
+test("without store.own, the view starts as new and still obeys, and asks the store for nothing", async (t) => {
+  const view = await opened(t, { left: { [LEGEND]: "open" }, without: ["store.own"] });
+  await settled(view);
+  const legend = view.frame.getByRole("button", { name: words.brainstyLegend });
+  assert.equal(await legend.getAttribute("aria-expanded"), "false");
+  await legend.click();
+  assert.equal(await legend.getAttribute("aria-expanded"), "true");
+  for (const method of ["store.list", "store.get", "store.set", "store.delete"] as const)
+    assert.equal(view.mine.asked(method).length, 0, method);
+});
+
 test("the store denied: the view starts as new, and still obeys", async (t) => {
-  const view = await opened(t, { without: ["store.own"] });
+  const no = refuses("denied");
+  const view = await opened(t, {
+    answers: { "store.list": no, "store.set": no, "store.delete": no },
+  });
   await settled(view);
   const legend = view.frame.getByRole("button", { name: words.brainstyLegend });
   assert.equal(await legend.getAttribute("aria-expanded"), "false");

@@ -75,7 +75,9 @@ export function brainstyView(into: Element, hands: Hands, retry: () => void): Vi
       say(again, t("brainstyRetry"));
       return trouble;
     }
-    const word = said.network === null ? "brainstyNotYet" : "brainstyEmpty";
+    const readsNone = hands.lacks?.has("tasks.read") && hands.lacks.has("docs.read");
+    const nothing = readsNone ? "brainstyReadsNone" : "brainstyEmpty";
+    const word = said.network === null ? "brainstyNotYet" : nothing;
     return made("p", { className: "said", role: "status" }, t(word));
   };
   const draw = () => {

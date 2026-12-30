@@ -11,11 +11,14 @@ const HELD: Readonly<Record<Choice, { readonly key: string; readonly other: stri
 const ALL = Object.keys(HELD) as readonly Choice[];
 
 let left: Choices = AT_FIRST;
+let mayStore = true;
 
 // Read once before the view draws, so it starts as the person left it; each change goes back to Tisty.
 // One at a time and only what is there: reads take turns, and the network is being read meanwhile.
-export async function recalled(): Promise<void> {
+export async function recalled(isStored = true): Promise<void> {
   left = AT_FIRST;
+  mayStore = isStored;
+  if (!mayStore) return;
   try {
     const { items } = await call("store.list", {});
     for (const which of ALL) {
@@ -36,6 +39,7 @@ export const kept = (which: Choice): boolean => left[which];
 export const keep = (which: Choice, on: boolean): void => {
   const { key, other } = HELD[which];
   left = { ...left, [which]: on };
+  if (!mayStore) return;
   const asked =
     on === AT_FIRST[which]
       ? call("store.delete", { key })
