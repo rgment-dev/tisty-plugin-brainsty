@@ -82,7 +82,8 @@ beforeEach(() => {
   });
   bridge.hello.mockImplementation(async () => {
     seen.order.push("greeted");
-    return { look: { theme: {}, dark: false, language: "en" } as unknown as Look, near: undefined };
+    const look = { theme: {}, dark: false, language: "en" } as unknown as Look;
+    return { look, near: undefined, permissions: ["links.read"] };
   });
   bridge.call.mockImplementation(async (method: string) => {
     seen.order.push(method);
