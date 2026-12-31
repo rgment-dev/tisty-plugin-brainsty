@@ -12,7 +12,7 @@ import { t, type Word } from "./words/index.ts";
 
 export const why = (error: unknown, instead: Word): string => saidOf(error) ?? t(instead);
 
-const OFFERED: readonly Offered[] = ["ui.open", "ui.copy"];
+const OFFERED: readonly Offered[] = ["ui.open", "ui.copy", "tasks.read", "docs.read"];
 
 const HANDS: Hands = {
   open: openThere,
@@ -85,17 +85,19 @@ export async function start(into: Element) {
   onAsked("events.changed", () => {
     clearTimeout(settling);
     settling = setTimeout(() => {
-      groupsNow().then(
-        (now) => view?.regroup(now),
-        (error: unknown) => console.warn("the folders could not be read again", error),
-      );
+      hello
+        .then(({ permissions }) => groupsNow(permissions))
+        .then(
+          (now) => view?.regroup(now),
+          (error: unknown) => console.warn("the folders could not be read again", error),
+        );
     }, SETTLED_MS);
   });
   readyWorker();
   const { near, permissions } = await hello;
   const lacks = new Set(OFFERED.filter((one) => !permissions.includes(one)));
   const hands = lacks.has("ui.open") ? { lacks, open: () => undefined } : { lacks };
-  view = open(into, { near, choices: recalled(), hands });
+  view = open(into, { near, choices: recalled(permissions.includes("store.own")), hands });
   return view;
 }
 

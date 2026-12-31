@@ -40,6 +40,10 @@ export const en = {
   brainstyFilters: "Filters",
   brainstyKeys:
     "Arrows move between nodes, Enter opens, / searches, Esc lets go, right drag or Shift turns",
+  brainstyKeysToLook:
+    "Arrows move between nodes, / searches, Esc lets go, right drag or Shift turns",
+  brainstyReadsNone:
+    "Brainsty may read neither your tasks nor your documents, so there is nothing to draw.",
   brainstyKind_doc: "Documents",
   brainstyKind_file: "Files",
   brainstyKind_page: "Pages",

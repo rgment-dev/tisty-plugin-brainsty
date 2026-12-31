@@ -43,6 +43,10 @@ export const es: Words = {
   brainstyFilters: "Filtros",
   brainstyKeys:
     "Flechas para moverte entre nodos, Enter abre, / busca, Esc suelta, arrastre derecho o Shift gira",
+  brainstyKeysToLook:
+    "Flechas para moverte entre nodos, / busca, Esc suelta, arrastre derecho o Shift gira",
+  brainstyReadsNone:
+    "Brainsty no tiene permiso para leer tus tareas ni tus documentos, así que no hay nada que dibujar.",
   brainstyKind_doc: "Documentos",
   brainstyKind_file: "Archivos",
   brainstyKind_page: "Páginas",

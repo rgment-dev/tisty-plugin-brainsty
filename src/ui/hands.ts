@@ -1,8 +1,8 @@
 import type { Choice } from "../core/choosing.ts";
 import type { Card, FileFacts, Neuron } from "../core/network.ts";
 
-/** What the person may have taken from the plugin, and with it what the view offers. */
-export type Offered = "ui.open" | "ui.copy";
+/** What the person may have taken from the plugin, and with it what the view offers and says. */
+export type Offered = "ui.open" | "ui.copy" | "tasks.read" | "docs.read";
 
 /** What the view asks for and does outside of itself: the page gives it, so nothing here calls Tisty. */
 export interface Hands {

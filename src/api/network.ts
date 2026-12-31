@@ -4,16 +4,11 @@ import type { Card, FileFacts, Named, Network } from "../core/network.ts";
 export const networkNear = (near?: string): Promise<Network | null> =>
   call("links.getNetwork", near === undefined ? {} : { near });
 
-// Without the permission of one of them, those of the other are still read.
-const unlessDenied = (error: unknown): { readonly items: readonly Named[] } => {
-  if (error instanceof Refused && error.why === "denied") return { items: [] };
-  throw error;
-};
-
-export const groupsNow = async (): Promise<readonly Named[]> => {
-  const folders = await call("docs.listFolders", {}).catch(unlessDenied);
-  const lists = await call("tasks.listLists", {}).catch(unlessDenied);
-  return [...folders.items, ...lists.items];
+// Tisty asks the person for what a page calls without its permission, so what they took is not called.
+export const groupsNow = async (permissions: readonly string[]): Promise<readonly Named[]> => {
+  const folders = permissions.includes("docs.read") ? await call("docs.listFolders", {}) : null;
+  const lists = permissions.includes("tasks.read") ? await call("tasks.listLists", {}) : null;
+  return [...(folders?.items ?? []), ...(lists?.items ?? [])];
 };
 
 export const cardOf = (id: string): Promise<Card | null> => call("links.getCard", { id });

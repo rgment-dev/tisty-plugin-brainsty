@@ -117,7 +117,7 @@ export function networkPanel(into: Element, network: Network, hands: Hands): Net
   function draw() {
     const { picked, query, sift, motions, agentsShown, costShown } = state;
     canvas.ariaLabel = t("brainstyNetwork");
-    say(keys, t("brainstyKeys"));
+    say(keys, t(hands.lacks?.has("ui.open") ? "brainstyKeysToLook" : "brainstyKeys"));
     if (picked === null) card.forget();
     place(element, [
       canvas,
