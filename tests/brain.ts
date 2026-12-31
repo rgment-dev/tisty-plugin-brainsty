@@ -44,9 +44,9 @@ export const TRIP: Network = {
     { from: 4, to: 1, score: 0.6, shared: ["trip"] },
   ],
   groups: [
-    { id: "trip", name: "The trip", color: "teal", agents: false },
-    { id: "home", name: "Home", color: "orange", agents: false },
-    { id: "agents", name: "AGENTS", color: "coral", agents: true },
+    { id: "trip", name: "The trip", color: "teal", agents: false, reserved: false },
+    { id: "home", name: "Home", color: "orange", agents: false, reserved: false },
+    { id: "agents", name: "AGENTS", color: "coral", agents: true, reserved: true },
   ],
 };
 

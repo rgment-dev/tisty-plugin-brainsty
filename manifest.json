@@ -1,8 +1,8 @@
 {
   "id": "brainsty",
   "name": "Brainsty",
-  "version": "0.4.27",
-  "api": "1.0.0",
+  "version": "0.5.0",
+  "api": "1.1.0",
   "description": "Your tasks and documents drawn as a living network, joined by the links between them.",
   "categories": ["visuals"],
   "keywords": ["graph", "network", "links", "map", "brain"],
@@ -10,7 +10,7 @@
   "author": { "name": "Mario Hidalgo", "url": "https://github.com/rgment-dev" },
   "repository": "https://github.com/rgment-dev/tisty-plugin-brainsty",
   "license": "MIT AND LicenseRef-ART-1.0",
-  "tisty": ">=1.61.0",
+  "tisty": ">=1.62.0",
   "platforms": ["windows", "macos"],
   "permissions": [
     {
