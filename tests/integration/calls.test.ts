@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { eventually, refuses } from "../../sdk/simulated.mjs";
-import { filled, MAP, opened, settled, TRIP, words } from "../brain.ts";
+import { filled, MAP, NOTES, opened, settled, TRIP, words } from "../brain.ts";
+import { factsIn, filesTold } from "../files.ts";
 
 const LEGEND = "tisty.brainstyLegend";
 
@@ -48,6 +49,13 @@ test("a Tisty that is still building it, or has nothing, says so", async (t) => 
   const none = { ...TRIP, nodes: [], edges: [], guessed: [] };
   const empty = await opened(t, { answers: { "links.getNetwork": none } });
   await empty.frame.getByText(words.brainstyEmpty).waitFor();
+  const one = await opened(t, { without: ["docs.read"], answers: { "links.getNetwork": none } });
+  await one.frame.getByText(words.brainstyEmpty).waitFor();
+  const unread = await opened(t, {
+    without: ["docs.read", "tasks.read"],
+    answers: { "links.getNetwork": none },
+  });
+  await unread.frame.getByText(words.brainstyReadsNone).waitFor();
 });
 
 test("links.getCard answered: the card tells the document", async (t) => {
@@ -69,26 +77,26 @@ test("links.getCard refused: the card says why, over what the network knows", as
   assert.equal(await view.card.locator("h2").textContent(), "Notes");
 });
 
-test("links.getFile and links.getPreview answered: the card shows the file", async (t) => {
+test("a file and its picture answered: the card shows the file", async (t) => {
   const view = await opened(t);
   await view.find("map-1a");
   await view.card.locator("img").waitFor();
   await view.card.getByText("Image · PNG").waitFor();
-  assert.deepEqual(view.mine.asked("links.getFile")[0].args, { id: MAP });
+  assert.deepEqual(factsIn(view.mine.calls), [MAP]);
 });
 
-test("links.getFile refused: the card says why, and nothing of a file that is not there", async (t) => {
-  const denied = await opened(t, { answers: { "links.getFile": refuses("denied") } });
+test("a file refused: the card says why, and nothing of a file that is not there", async (t) => {
+  const denied = await opened(t, { answers: filesTold({ facts: () => "denied" }) });
   await denied.find("map-1a");
   await denied.card.getByRole("alert").waitFor();
-  const view = await opened(t, { answers: { "links.getFile": refuses("missing") } });
+  const view = await opened(t, { answers: filesTold({ facts: () => "missing" }) });
   await view.find("map-1a");
-  await eventually(() => view.mine.asked("links.getFile").length > 0, "the file is asked");
+  await eventually(() => factsIn(view.mine.calls).length > 0, "the file is asked");
   assert.equal(await view.card.locator("img, dl, [role=alert]").count(), 0);
 });
 
-test("links.getPreview refused: the card keeps the glyph of its kind", async (t) => {
-  const view = await opened(t, { answers: { "links.getPreview": refuses("denied") } });
+test("a picture refused: the card keeps the glyph of its kind", async (t) => {
+  const view = await opened(t, { answers: filesTold({ picture: () => "denied" }) });
   await view.find("map-1a");
   await view.card.locator(".picture svg").waitFor();
   assert.equal(await view.card.locator("img").count(), 0);
@@ -114,8 +122,23 @@ test("ui.open answered: a task, a document, a file and its folder are asked for"
   assert.equal(await view.card.getByRole("alert").count(), 0);
 });
 
-test("ui.open denied: the card of a file says it was not opened", async (t) => {
+test("without ui.open, no card offers to open anything, and a double press asks for nothing", async (t) => {
   const view = await opened(t, { without: ["ui.open"] });
+  for (const name of ["Notes", "map-1a"]) {
+    await view.find(name);
+    await view.card.locator("dl").waitFor();
+    for (const word of [words.brainstyOpen, words.brainstyShowInFolder])
+      assert.equal(await view.card.getByRole("button", { name: word, exact: true }).count(), 0);
+  }
+  await view.frame.getByText(words.brainstyKeysToLook).waitFor();
+  assert.equal(await view.frame.getByText(words.brainstyKeys).count(), 0);
+  await view.graph.dblclick();
+  assert.deepEqual(view.mine.asked("ui.open"), []);
+  assert.equal(await view.card.getByRole("alert").count(), 0);
+});
+
+test("ui.open denied: the card of a file says it was not opened", async (t) => {
+  const view = await opened(t, { answers: { "ui.open": refuses("denied") } });
   await view.find("map-1a");
   await view.press(words.brainstyOpen, "aside");
   await view.card.getByRole("alert").waitFor();
@@ -131,11 +154,18 @@ test("ui.copy answered: the card says the link was copied", async (t) => {
 });
 
 test("ui.copy denied: the card says why, and never that it was copied", async (t) => {
-  const view = await opened(t, { without: ["ui.copy"] });
+  const view = await opened(t, { answers: { "ui.copy": refuses("denied") } });
   await view.find("Notes");
   await view.press(words.copyLink, "aside");
   await view.card.getByRole("alert").waitFor();
   assert.equal(await view.card.getByText(words.linkCopied).count(), 0);
+});
+
+test("without ui.copy, the card tells the link and offers no button to copy it", async (t) => {
+  const view = await opened(t, { without: ["ui.copy"] });
+  await view.find("Notes");
+  await view.card.getByText(NOTES.address ?? "").waitFor();
+  assert.equal(await view.card.getByRole("button", { name: words.copyLink }).count(), 0);
 });
 
 test("the store answered: what the person left is there, and each change is kept", async (t) => {
@@ -150,8 +180,22 @@ test("the store answered: what the person left is there, and each change is kept
   assert.deepEqual(view.mine.asked("store.set")[0].args, { key: LEGEND, value: "open" });
 });
 
+test("without store.own, the view starts as new and still obeys, and asks the store for nothing", async (t) => {
+  const view = await opened(t, { left: { [LEGEND]: "open" }, without: ["store.own"] });
+  await settled(view);
+  const legend = view.frame.getByRole("button", { name: words.brainstyLegend });
+  assert.equal(await legend.getAttribute("aria-expanded"), "false");
+  await legend.click();
+  assert.equal(await legend.getAttribute("aria-expanded"), "true");
+  for (const method of ["store.list", "store.get", "store.set", "store.delete"] as const)
+    assert.equal(view.mine.asked(method).length, 0, method);
+});
+
 test("the store denied: the view starts as new, and still obeys", async (t) => {
-  const view = await opened(t, { without: ["store.own"] });
+  const no = refuses("denied");
+  const view = await opened(t, {
+    answers: { "store.list": no, "store.set": no, "store.delete": no },
+  });
   await settled(view);
   const legend = view.frame.getByRole("button", { name: words.brainstyLegend });
   assert.equal(await legend.getAttribute("aria-expanded"), "false");

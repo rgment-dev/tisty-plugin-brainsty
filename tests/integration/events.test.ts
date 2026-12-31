@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { eventually } from "../../sdk/simulated.mjs";
+import { eventually, refuses } from "../../sdk/simulated.mjs";
 import { opened, settled, TRIP, words } from "../brain.ts";
 
 const FOLDER = { id: "trip", name: "The trip", color: "teal", icon: null, parent: null };
@@ -30,13 +30,10 @@ test("a folder and a list painted or named again show at once, and nothing is la
   assert.equal(view.mine.asked("links.getNetwork").length, 1);
 });
 
-for (const [method, permission] of [
-  ["docs.listFolders", "docs.read"],
-  ["tasks.listLists", "tasks.read"],
-] as const)
+for (const method of ["docs.listFolders", "tasks.listLists"] as const)
   test(`${method} denied: the network stays as it was`, async (t) => {
     const view = await opened(t, {
-      without: [permission],
+      answers: { [method]: refuses("denied") },
       left: { "tisty.brainstyLegend": "open" },
     });
     await settled(view);
@@ -48,6 +45,23 @@ for (const [method, permission] of [
     await view.frame.locator(".legend").getByText(FOLDER.name).waitFor();
     assert.equal(await view.frame.getByRole("alert").count(), 0);
     await view.frame.getByText(`${TRIP.nodes.length} nodes`).waitFor();
+  });
+
+for (const [without, answer, named, other] of [
+  ["docs.read", "tasks.listLists", { ...LIST, name: "The house" }, "docs.listFolders"],
+  ["tasks.read", "docs.listFolders", { ...FOLDER, name: "The long trip" }, "tasks.listLists"],
+] as const)
+  test(`without ${without}, what the other names is still painted again`, async (t) => {
+    const view = await opened(t, {
+      without: [without],
+      left: { "tisty.brainstyLegend": "open" },
+      answers: { [answer]: { items: [named], next: null } },
+    });
+    await settled(view);
+    await view.mine.ask(view.frame, "events.changed", changed("docs"));
+    await view.frame.locator(".legend").getByText(named.name).waitFor();
+    assert.equal(view.mine.asked(other).length, 0);
+    assert.equal(await view.frame.getByRole("alert").count(), 0);
   });
 
 test("why nodes were left out is told in the legend, out of Tisty's strip", async (t) => {

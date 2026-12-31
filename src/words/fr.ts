@@ -43,6 +43,10 @@ export const fr: Words = {
   brainstyFilters: "Filtres",
   brainstyKeys:
     "Les flèches passent d'un nœud à l'autre, Entrée ouvre, / cherche, Échap relâche, glisser avec le bouton droit ou Maj fait tourner",
+  brainstyKeysToLook:
+    "Les flèches passent d'un nœud à l'autre, / cherche, Échap relâche, glisser avec le bouton droit ou Maj fait tourner",
+  brainstyReadsNone:
+    "Brainsty n'a pas la permission de lire tes tâches ni tes documents : il n'y a rien à dessiner.",
   brainstyKind_doc: "Documents",
   brainstyKind_file: "Fichiers",
   brainstyKind_page: "Pages",

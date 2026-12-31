@@ -1,7 +1,7 @@
 {
   "id": "brainsty",
   "name": "Brainsty",
-  "version": "0.4.26",
+  "version": "0.4.27",
   "api": "1.0.0",
   "description": "Your tasks and documents drawn as a living network, joined by the links between them.",
   "categories": ["visuals"],
@@ -18,8 +18,8 @@
       "required": true,
       "why": "Draw the lines between your tasks and documents, show the files they link with their size and a small picture, and tell you about what you pick: its facts, what points at it and what is alike."
     },
-    { "id": "tasks.read", "required": true, "why": "Name each task in the graph, and give your lists their name and color." },
-    { "id": "docs.read", "required": true, "why": "Name each document in the graph, and give your folders their name and color." },
+    { "id": "tasks.read", "required": false, "why": "Name each task in the graph, and give your lists their name and color." },
+    { "id": "docs.read", "required": false, "why": "Name each document in the graph, and give your folders their name and color." },
     {
       "id": "docs.locked",
       "required": false,
@@ -31,11 +31,11 @@
       "why": "Lay out and draw the graph with graphology and sigma."
     },
     { "id": "ui.views", "required": true, "why": "Add the Brainsty view." },
-    { "id": "ui.open", "required": true, "why": "Open the task, document, tag or file you choose in the graph, or show that file in its folder." },
-    { "id": "ui.copy", "required": true, "why": "Copy the link of what you choose in the graph." },
+    { "id": "ui.open", "required": false, "why": "Open the task, document, tag or file you choose in the graph, or show that file in its folder." },
+    { "id": "ui.copy", "required": false, "why": "Copy the link of what you choose in the graph." },
     {
       "id": "store.own",
-      "required": true,
+      "required": false,
       "why": "Remember whether the graph turns, whether its travelling lights and the agents' files show, and whether its legend is open."
     },
     {
@@ -50,7 +50,7 @@
       "event": "tasks",
       "why": "Paint a list again when you change its colour or its name."
     },
-    { "id": "mcp.guide", "required": true, "why": "Explain to assistants what the graph shows." }
+    { "id": "mcp.guide", "required": false, "why": "Explain to assistants what the graph shows." }
   ],
   "bundles": [
     { "name": "events", "version": "3.3.0", "license": "MIT" },

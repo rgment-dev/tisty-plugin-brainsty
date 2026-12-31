@@ -28,7 +28,7 @@ const look = (dark: boolean) => ({ theme: {}, hues: {}, dark, language: "en" }) 
 // As the bridge does: the page wears the look before it hears of it.
 const greeted = async (look: Look) => {
   wear(look);
-  return { look };
+  return { look, permissions: ["links.read", "store.own"] };
 };
 const theme = () => document.documentElement.dataset.theme;
 const networkAsked = () =>

@@ -4,13 +4,15 @@ import { cardOf, fileOf, groupsNow, networkNear } from "./api/network.ts";
 import { lacksPicture, pictureNow, pictureOf } from "./api/pictures.ts";
 import { copyLink, leave, openFile, openThere, showInFolder } from "./api/places.ts";
 import { readyWorker } from "./core/laying-out.ts";
-import type { Hands } from "./ui/hands.ts";
+import type { Hands, Offered } from "./ui/hands.ts";
 import { OPENED } from "./ui/network.ts";
 import { painted } from "./ui/painted.ts";
 import { brainstyView } from "./ui/view.ts";
 import { t, type Word } from "./words/index.ts";
 
 export const why = (error: unknown, instead: Word): string => saidOf(error) ?? t(instead);
+
+const OFFERED: readonly Offered[] = ["ui.open", "ui.copy", "tasks.read", "docs.read"];
 
 const HANDS: Hands = {
   open: openThere,
@@ -83,15 +85,19 @@ export async function start(into: Element) {
   onAsked("events.changed", () => {
     clearTimeout(settling);
     settling = setTimeout(() => {
-      groupsNow().then(
-        (now) => view?.regroup(now),
-        (error: unknown) => console.warn("the folders could not be read again", error),
-      );
+      hello
+        .then(({ permissions }) => groupsNow(permissions))
+        .then(
+          (now) => view?.regroup(now),
+          (error: unknown) => console.warn("the folders could not be read again", error),
+        );
     }, SETTLED_MS);
   });
   readyWorker();
-  const { near } = await hello;
-  view = open(into, { near, choices: recalled() });
+  const { near, permissions } = await hello;
+  const lacks = new Set(OFFERED.filter((one) => !permissions.includes(one)));
+  const hands = lacks.has("ui.open") ? { lacks, open: () => undefined } : { lacks };
+  view = open(into, { near, choices: recalled(permissions.includes("store.own")), hands });
   return view;
 }
 

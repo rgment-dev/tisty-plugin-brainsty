@@ -150,13 +150,13 @@ function guesses(pick: Actions["pick"]) {
   };
 }
 
-function addressPart(tell: () => void, copy: () => void) {
+function addressPart(tell: () => void, copy: (() => void) | null) {
   // The pointer reads it on hovering; a press shows it for the keys and for a screen reader.
   const ask = made("button", { type: "button", className: "ask", onclick: tell }, "?");
   const what = made("p", { className: "what" });
   const code = made("code");
   const press = made("button", { type: "button", onclick: copy });
-  const line = made("p", { className: "address" }, code, press);
+  const line = made("p", { className: "address" }, code, ...(copy ? [press] : []));
   const drawPart = part("link", ask);
   return (address: string, isTold: boolean, isCopied: boolean): HTMLElement => {
     ask.ariaLabel = t("brainstyLinkAsk");
@@ -173,6 +173,7 @@ function addressPart(tell: () => void, copy: () => void) {
 export function cardPanel(hands: Hands, { pick, close }: Actions) {
   let picked: Picked | null = null;
   let seen: Seen | null = null;
+  const [opens, copies] = [!hands.lacks?.has("ui.open"), !hands.lacks?.has("ui.copy")];
 
   const redraw = () => {
     if (picked) draw(picked);
@@ -239,7 +240,7 @@ export function cardPanel(hands: Hands, { pick, close }: Actions) {
   const drawAlike = guesses(pick);
   // Made again, a picture would blink each time the view is drawn.
   const drawLooks = remembered(fileLooks);
-  const drawAddress = addressPart(tell, copy);
+  const drawAddress = addressPart(tell, copies ? copy : null);
   const drawActions = fileActions(doing(hands.openFile), doing(hands.showInFolder));
   const why = made("p", { className: "why", role: "alert" });
   const element = made("aside", { className: "card" });
@@ -286,8 +287,8 @@ export function cardPanel(hands: Hands, { pick, close }: Actions) {
       head,
       scroller,
       seen.trouble === null ? null : why,
-      seen.file && drawActions(),
-      neuron.kind === "file" ? null : open,
+      opens && seen.file ? drawActions() : null,
+      opens && neuron.kind !== "file" ? open : null,
     ]);
     return element;
   }
