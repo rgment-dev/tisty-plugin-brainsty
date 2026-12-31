@@ -9,7 +9,7 @@ vi.mock("../sdk/bridge.ts", async () => {
     // The page wears the look before it hears of it.
     get hello() {
       wear(look);
-      return Promise.resolve({ look });
+      return Promise.resolve({ look, permissions: ["links.read"] });
     },
     onAsked: () => undefined,
     call: (method: string) =>
