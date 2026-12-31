@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { eventually, refuses } from "../../sdk/simulated.mjs";
 import { filled, MAP, opened, settled, TRIP, words } from "../brain.ts";
+import { factsIn, filesTold } from "../files.ts";
 
 const LEGEND = "tisty.brainstyLegend";
 
@@ -69,26 +70,26 @@ test("links.getCard refused: the card says why, over what the network knows", as
   assert.equal(await view.card.locator("h2").textContent(), "Notes");
 });
 
-test("links.getFile and links.getPreview answered: the card shows the file", async (t) => {
+test("a file and its picture answered: the card shows the file", async (t) => {
   const view = await opened(t);
   await view.find("map-1a");
   await view.card.locator("img").waitFor();
   await view.card.getByText("Image · PNG").waitFor();
-  assert.deepEqual(view.mine.asked("links.getFile")[0].args, { id: MAP });
+  assert.deepEqual(factsIn(view.mine.calls), [MAP]);
 });
 
-test("links.getFile refused: the card says why, and nothing of a file that is not there", async (t) => {
-  const denied = await opened(t, { answers: { "links.getFile": refuses("denied") } });
+test("a file refused: the card says why, and nothing of a file that is not there", async (t) => {
+  const denied = await opened(t, { answers: filesTold({ facts: () => "denied" }) });
   await denied.find("map-1a");
   await denied.card.getByRole("alert").waitFor();
-  const view = await opened(t, { answers: { "links.getFile": refuses("missing") } });
+  const view = await opened(t, { answers: filesTold({ facts: () => "missing" }) });
   await view.find("map-1a");
-  await eventually(() => view.mine.asked("links.getFile").length > 0, "the file is asked");
+  await eventually(() => factsIn(view.mine.calls).length > 0, "the file is asked");
   assert.equal(await view.card.locator("img, dl, [role=alert]").count(), 0);
 });
 
-test("links.getPreview refused: the card keeps the glyph of its kind", async (t) => {
-  const view = await opened(t, { answers: { "links.getPreview": refuses("denied") } });
+test("a picture refused: the card keeps the glyph of its kind", async (t) => {
+  const view = await opened(t, { answers: filesTold({ picture: () => "denied" }) });
   await view.find("map-1a");
   await view.card.locator(".picture svg").waitFor();
   assert.equal(await view.card.locator("img").count(), 0);

@@ -6,6 +6,7 @@ import { open } from "../src/view.ts";
 import { fill, t } from "../src/words/index.ts";
 import { act, adopt } from "./act.ts";
 import { card as blank } from "./card.ts";
+import { factsIn, factsSaid, isFacts, isPicture, picturesIn, pictureSaid } from "./files.ts";
 import { groupOf, networkOf, neuronOf } from "./shapes.ts";
 
 type Step = { x: Float32Array; y: Float32Array; done: boolean; iterations: number; ms: number };
@@ -121,11 +122,13 @@ const filed = networkOf({
 const tisty = {
   network: (): Promise<unknown> => Promise.resolve(small),
   card: null as unknown,
-  file: null as unknown,
+  file: null as Parameters<typeof factsSaid>[0],
 };
 
 const asked = (method: string) =>
   bridge.call.mock.calls.filter(([one]) => one === method).map(([, args]) => args);
+
+const heard = () => bridge.call.mock.calls.map(([method, args]) => ({ method, args }));
 
 let shut: (() => void) | null = null;
 let into: HTMLElement;
@@ -228,9 +231,8 @@ beforeEach(() => {
   bridge.call.mockImplementation((method: string) => {
     if (method === "links.getNetwork") return tisty.network();
     if (method === "links.getCard") return Promise.resolve(tisty.card);
-    if (method === "links.getFile") return Promise.resolve(tisty.file);
-    if (method === "links.getPreview")
-      return Promise.resolve({ image: "data:image/png;base64,map" });
+    if (isFacts(method)) return factsSaid(tisty.file);
+    if (isPicture(method)) return pictureSaid("data:image/png;base64,map");
     return Promise.resolve(null);
   });
   for (const which of ["travellers", "turning"] as const) keep(which, true);
@@ -602,7 +604,7 @@ describe("the card of a picked node", () => {
     expect(preview.textContent).toContain("2.4 kB");
     expect(preview.textContent).toContain(t("brainstyFactChanged"));
     expect(region(t("brainstyTiesTitle"), preview)).toBeUndefined();
-    expect(asked("links.getFile")).toEqual([{ id: MAP }]);
+    expect(factsIn(heard())).toEqual([MAP]);
 
     await click(button(t("brainstyOpen"), preview));
     await click(button(t("brainstyShowInFolder"), preview));
@@ -630,13 +632,13 @@ describe("the card of a picked node", () => {
     await drawn();
 
     await pick(3);
-    await until(() => expect(asked("links.getFile")).toHaveLength(1));
+    await until(() => expect(factsIn(heard())).toHaveLength(1));
 
     const preview = need(card("untold-5e6f7a8b.png"));
     expect(preview.querySelector("dl")).toBeNull();
     expect(preview.querySelector("img")).toBeNull();
     expect(named("button", t("brainstyOpen"), preview)).toBeUndefined();
-    expect(asked("links.getPreview")).toEqual([{ id }]);
+    expect(picturesIn(heard())).toEqual([id]);
     expect(preview.querySelector('[role="alert"]')).toBeNull();
   });
 

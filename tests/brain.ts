@@ -3,6 +3,7 @@ import type { Frame } from "playwright-core";
 import type { FileFacts, LinkCard, Network, Node } from "tisty-api";
 import { type Answers, type Mine, tisty } from "../sdk/simulated.mjs";
 import { en } from "../src/words/en.ts";
+import { filesTold } from "./files.ts";
 
 const node = (id: string, kind: Node["kind"], title: string, more: Partial<Node> = {}): Node => ({
   id,
@@ -92,7 +93,7 @@ export const BREAD = {
 } as unknown as LinkCard;
 
 const FACTS: FileFacts = { bytes: 24_000, changedAt: "2026-11-18T15:00:00Z" } as FileFacts;
-const DOT =
+export const DOT =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 
 export interface Opened {
@@ -101,6 +102,8 @@ export interface Opened {
   readonly finder: ReturnType<Frame["locator"]>;
   readonly card: ReturnType<Frame["locator"]>;
   readonly graph: ReturnType<Frame["locator"]>;
+  /** What the store holds, from what was left in it. */
+  readonly kept: ReadonlyMap<string, string>;
   /** Presses a button by the word it says or carries. */
   press(name: string, within?: string): Promise<void>;
   find(name: string): Promise<void>;
@@ -108,16 +111,21 @@ export interface Opened {
 
 export async function opened(
   t: TestContext,
-  how: { without?: string[]; answers?: Answers; left?: Record<string, string> } = {},
+  how: {
+    without?: string[];
+    answers?: Answers;
+    left?: Record<string, string>;
+    language?: "en" | "es" | "fr";
+  } = {},
 ): Promise<Opened> {
   const left = new Map(Object.entries(how.left ?? {}));
   const mine = await tisty(t, {
     without: how.without ?? [],
+    language: how.language ?? "en",
     answers: {
       "links.getNetwork": TRIP,
       "links.getCard": ({ id }) => ({ "notes.md": NOTES, "01A": BREAD })[id] ?? null,
-      "links.getFile": FACTS,
-      "links.getPreview": { image: DOT },
+      ...filesTold({ facts: () => FACTS, picture: () => DOT }),
       "store.list": () => ({ items: [...left.keys()], next: null }),
       "store.get": ({ key }) => ({ value: left.get(key) ?? null }),
       "store.set": ({ key, value }) => {
@@ -137,6 +145,7 @@ export async function opened(
     finder,
     card,
     graph: frame.locator("figure"),
+    kept: left,
     press: (name, within = "body") =>
       frame.locator(within).getByRole("button", { name, exact: true }).click(),
     async find(name) {
