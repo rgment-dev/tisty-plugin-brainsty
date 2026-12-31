@@ -47,6 +47,22 @@ for (const method of ["docs.listFolders", "tasks.listLists"] as const)
     await view.frame.getByText(`${TRIP.nodes.length} nodes`).waitFor();
   });
 
+for (const [taken, answer, named] of [
+  ["docs.listFolders", "tasks.listLists", { ...LIST, name: "The house" }],
+  ["tasks.listLists", "docs.listFolders", { ...FOLDER, name: "The long trip" }],
+] as const)
+  test(`${taken} taken with the view open: what the other names is still painted again`, async (t) => {
+    const view = await opened(t, {
+      left: { "tisty.brainstyLegend": "open" },
+      answers: { [taken]: refuses("denied"), [answer]: { items: [named], next: null } },
+    });
+    await settled(view);
+    await view.mine.ask(view.frame, "events.changed", changed("docs"));
+    await view.frame.locator(".legend").getByText(named.name).waitFor();
+    assert.equal(view.mine.asked(taken)[0]?.refused, "denied");
+    assert.equal(await view.frame.getByRole("alert").count(), 0);
+  });
+
 for (const [without, answer, named, other] of [
   ["docs.read", "tasks.listLists", { ...LIST, name: "The house" }, "docs.listFolders"],
   ["tasks.read", "docs.listFolders", { ...FOLDER, name: "The long trip" }, "tasks.listLists"],
