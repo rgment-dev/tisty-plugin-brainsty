@@ -3,6 +3,12 @@
 What changes in each version, for whoever uses it: the newest first, and a line for
 each thing they would notice.
 
+## 0.4.27
+
+- You can take almost any permission from Brainsty and keep the rest: without the one to
+  open or to copy, its buttons are not there, and without the one to read tasks or
+  documents, the graph shows the others.
+
 ## 0.4.26
 
 - When you pick a point, the lines and the lights that travel elsewhere fade as much as

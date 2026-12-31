@@ -19,16 +19,16 @@ test("it asks for no permission besides these, and needs none that it did not", 
   );
   assert.deepEqual(asked, [
     "links.read needed",
-    "tasks.read needed",
-    "docs.read needed",
+    "tasks.read offered",
+    "docs.read offered",
     "docs.locked offered",
     "libraries.bundled needed",
     "ui.views needed",
-    "ui.open needed",
-    "ui.copy needed",
-    "store.own needed",
+    "ui.open offered",
+    "ui.copy offered",
+    "store.own offered",
     "events.hear docs offered",
     "events.hear tasks offered",
-    "mcp.guide needed",
+    "mcp.guide offered",
   ]);
 });

@@ -1,8 +1,13 @@
 import type { Choice } from "../core/choosing.ts";
 import type { Card, FileFacts, Neuron } from "../core/network.ts";
 
+/** What the person may have taken from the plugin, and with it what the view offers. */
+export type Offered = "ui.open" | "ui.copy";
+
 /** What the view asks for and does outside of itself: the page gives it, so nothing here calls Tisty. */
 export interface Hands {
+  /** What it may not do, so nothing of it is offered. */
+  readonly lacks?: ReadonlySet<Offered>;
   open(one: Neuron): void;
   /** Takes the person back to where they were. */
   leave(): void;

@@ -4,8 +4,15 @@ import type { Card, FileFacts, Named, Network } from "../core/network.ts";
 export const networkNear = (near?: string): Promise<Network | null> =>
   call("links.getNetwork", near === undefined ? {} : { near });
 
+// Without the permission of one of them, those of the other are still read.
+const unlessDenied = (error: unknown): { readonly items: readonly Named[] } => {
+  if (error instanceof Refused && error.why === "denied") return { items: [] };
+  throw error;
+};
+
 export const groupsNow = async (): Promise<readonly Named[]> => {
-  const [folders, lists] = [await call("docs.listFolders", {}), await call("tasks.listLists", {})];
+  const folders = await call("docs.listFolders", {}).catch(unlessDenied);
+  const lists = await call("tasks.listLists", {}).catch(unlessDenied);
   return [...folders.items, ...lists.items];
 };
 

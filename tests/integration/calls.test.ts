@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { eventually, refuses } from "../../sdk/simulated.mjs";
-import { filled, MAP, opened, settled, TRIP, words } from "../brain.ts";
+import { filled, MAP, NOTES, opened, settled, TRIP, words } from "../brain.ts";
 import { factsIn, filesTold } from "../files.ts";
 
 const LEGEND = "tisty.brainstyLegend";
@@ -115,8 +115,21 @@ test("ui.open answered: a task, a document, a file and its folder are asked for"
   assert.equal(await view.card.getByRole("alert").count(), 0);
 });
 
-test("ui.open denied: the card of a file says it was not opened", async (t) => {
+test("without ui.open, no card offers to open anything, and a double press asks for nothing", async (t) => {
   const view = await opened(t, { without: ["ui.open"] });
+  for (const name of ["Notes", "map-1a"]) {
+    await view.find(name);
+    await view.card.locator("dl").waitFor();
+    for (const word of [words.brainstyOpen, words.brainstyShowInFolder])
+      assert.equal(await view.card.getByRole("button", { name: word, exact: true }).count(), 0);
+  }
+  await view.graph.dblclick();
+  assert.deepEqual(view.mine.asked("ui.open"), []);
+  assert.equal(await view.card.getByRole("alert").count(), 0);
+});
+
+test("ui.open denied: the card of a file says it was not opened", async (t) => {
+  const view = await opened(t, { answers: { "ui.open": refuses("denied") } });
   await view.find("map-1a");
   await view.press(words.brainstyOpen, "aside");
   await view.card.getByRole("alert").waitFor();
@@ -132,11 +145,18 @@ test("ui.copy answered: the card says the link was copied", async (t) => {
 });
 
 test("ui.copy denied: the card says why, and never that it was copied", async (t) => {
-  const view = await opened(t, { without: ["ui.copy"] });
+  const view = await opened(t, { answers: { "ui.copy": refuses("denied") } });
   await view.find("Notes");
   await view.press(words.copyLink, "aside");
   await view.card.getByRole("alert").waitFor();
   assert.equal(await view.card.getByText(words.linkCopied).count(), 0);
+});
+
+test("without ui.copy, the card tells the link and offers no button to copy it", async (t) => {
+  const view = await opened(t, { without: ["ui.copy"] });
+  await view.find("Notes");
+  await view.card.getByText(NOTES.address ?? "").waitFor();
+  assert.equal(await view.card.getByRole("button", { name: words.copyLink }).count(), 0);
 });
 
 test("the store answered: what the person left is there, and each change is kept", async (t) => {
