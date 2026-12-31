@@ -3,7 +3,15 @@ import { test } from "node:test";
 import { eventually, refuses } from "../../sdk/simulated.mjs";
 import { opened, settled, TRIP, words } from "../brain.ts";
 
-const FOLDER = { id: "trip", name: "The trip", color: "teal", icon: null, parent: null };
+const FOLDER = {
+  id: "trip",
+  name: "The trip",
+  color: "teal",
+  icon: null,
+  parent: null,
+  shown: false,
+  computer: null,
+};
 const LIST = { id: "home", name: "Home", color: "orange", archived: false };
 const changed = (kind: "docs" | "tasks") => ({ kind, items: [], more: true }) as const;
 

@@ -3,11 +3,14 @@
 What changes in each version, for whoever uses it: the newest first, and a line for
 each thing they would notice.
 
-## 0.4.27
+## 0.5.0
 
 - You can take almost any permission from Brainsty and keep the rest: without the one to
   open or to copy, its buttons are not there, and without the one to read tasks or
   documents, the graph shows the others.
+- If you take the one to read tasks or documents while the graph is open, the colours and
+  names you change in the other still show at once.
+- It needs Tisty 1.62 or later.
 
 ## 0.4.26
 
