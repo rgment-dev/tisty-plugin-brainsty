@@ -43,6 +43,31 @@ test("links.getNetwork that failed: the button reads it again, and the network i
   assert.equal(await view.frame.getByRole("alert").count(), 0);
 });
 
+test("without WebGL, the view says the network was not drawn and stops laying it out", async (t) => {
+  let isRead = false;
+  const view = await opened(t, {
+    answers: { "links.getNetwork": () => (isRead ? TRIP : refuses("failed")()) },
+  });
+  const again = view.frame.getByRole("button", { name: words.brainstyRetry });
+  await again.waitFor();
+  const page = view.frame.page();
+  const broken: string[] = [];
+  page.on("pageerror", (error) => broken.push(String(error)));
+  await view.frame.evaluate(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string) {
+      return kind.startsWith("webgl") ? null : getContext.call(this, kind);
+    } as typeof getContext;
+  });
+  isRead = true;
+  await again.click();
+  await assert.rejects(settled(view), {
+    message: `the network was not drawn: ${words.brainstyFailed}`,
+  });
+  await eventually(() => page.workers().length === 0, "the layout stops");
+  assert.deepEqual(broken, []);
+});
+
 test("a Tisty that is still building it, or has nothing, says so", async (t) => {
   const early = await opened(t, { answers: { "links.getNetwork": null } });
   await early.frame.getByText(words.brainstyNotYet).waitFor();

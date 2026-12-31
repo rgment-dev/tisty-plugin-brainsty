@@ -3,7 +3,7 @@ import type { Network } from "../../core/network.ts";
 import { edgesOf, seeded, weightsOf } from "../../core/settling.ts";
 import { brainShaped } from "../../core/shape.ts";
 import { curvesOn } from "./curves.ts";
-import { drawNetwork, type HueOf } from "./drawing.ts";
+import { type Drawing, drawNetwork, type HueOf } from "./drawing.ts";
 import { iconsOn } from "./icons.ts";
 import { livingOn, type Motions } from "./living.ts";
 import { nodeLook, paletteNow } from "./looks.ts";
@@ -67,7 +67,13 @@ export function graphOn(into: HTMLElement, network: Network, how: Drawn, touch: 
 
   let palette = paletteNow();
   const { fontFamily } = getComputedStyle(into);
-  const drawn = drawNetwork(into, network, shaped, hueOf, palette, fontFamily, isOutside);
+  let drawn: Drawing;
+  try {
+    drawn = drawNetwork(into, network, shaped, hueOf, palette, fontFamily, isOutside);
+  } catch (error) {
+    stopLaying();
+    throw error;
+  }
   const curves = curvesOn(into, drawn, network, palette);
   curves.show(how.guesses);
   curves.reshape(shaped);

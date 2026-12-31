@@ -156,9 +156,13 @@ export async function opened(
   };
 }
 
-/** Waits until the network stops moving, which the view says on its canvas. */
-export const settled = ({ frame }: Opened): Promise<void> =>
-  frame.locator("figure[data-iterations]").waitFor();
+/** Waits until the network stops moving, which the view says on its canvas, or fails with what the view says instead. */
+export async function settled({ frame }: Opened): Promise<void> {
+  const trouble = frame.locator(".trouble").getByRole("alert");
+  await frame.locator("figure[data-iterations]").or(trouble).first().waitFor();
+  const [said] = await trouble.allTextContents();
+  if (said !== undefined) throw new Error(`the network was not drawn: ${said}`);
+}
 
 export const words = en;
 export const filled = (text: string, name: string, other = ""): string =>
